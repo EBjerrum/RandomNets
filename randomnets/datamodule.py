@@ -60,6 +60,7 @@ class FpsDatamodule(pytorch_lightning.LightningDataModule):
         scikit_mol_transformer=MorganFingerprintTransformer(nBits=4096, radius=2),
         smiles_column="SMILES",
         target_column="pXC50",
+        random_seed = 0,
     ):
         super().__init__()
         self.batch_size = batch_size
@@ -74,6 +75,7 @@ class FpsDatamodule(pytorch_lightning.LightningDataModule):
         self.features_column = "fps"
         self.sample_mask_column = "sample_mask"
         self.num_worker = 4
+        self.random_seed = random_seed
 
         self.save_hyperparameters()
 
@@ -108,11 +110,11 @@ class FpsDatamodule(pytorch_lightning.LightningDataModule):
         ]
 
         # dataset splits
-        self.data_train, self.data_test = train_test_split(self.data, random_state=0)
+        self.data_train, self.data_test = train_test_split(self.data, random_state=self.random_seed)
 
         if self.dedicated_val:
             self.data_train, self.data_val = train_test_split(
-                self.data_train, test_size=self.val_sample_size, random_state=0
+                self.data_train, test_size=self.val_sample_size, random_state=self.random_seed
             )
         else:
             # With sample mask reversal, we can get the pseudo cross_val loss
@@ -120,7 +122,7 @@ class FpsDatamodule(pytorch_lightning.LightningDataModule):
                 val_sample_size = int(self.val_sample_size * len(self.data_train))
             else:
                 val_sample_size = self.val_sample_size
-            self.data_val = self.data_train.sample(val_sample_size, random_state=0)
+            self.data_val = self.data_train.sample(val_sample_size, random_state=self.random_seed)
 
     def train_dataloader(self, shuffle=True):
         dataset = FpsDataset(

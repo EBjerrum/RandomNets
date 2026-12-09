@@ -267,9 +267,12 @@ class RandomNetsModel(pytorch_lightning.LightningModule):
         y_hats = []
         y_hat_stds = []
         for batch in dataloader:
-            y_hat_batch, y_hat_std_batch = self.predict(batch[0], std=std)
+            if std:
+                y_hat_batch, y_hat_std_batch = self.predict(batch[0], std=True)
+                y_hat_stds.append(y_hat_std_batch)
+            else:
+                y_hat_batch = self.predict(batch[0], std=False)
             y_hats.append(y_hat_batch)
-            y_hat_stds.append(y_hat_std_batch)
         if std:
             return torch.cat(y_hats), torch.cat(y_hat_stds)
         else:

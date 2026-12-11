@@ -1,3 +1,5 @@
+from typing import Optional
+
 import pytorch_lightning
 
 import torch
@@ -72,6 +74,7 @@ class RandomNetsModel(pytorch_lightning.LightningModule):
         n_hidden_layers: int = 1,
         max_epochs: int = 10,
         balanced_mask: bool = False,
+        random_state: Optional[int] = None,
     ):
         super().__init__()
         self.save_hyperparameters()
@@ -84,6 +87,13 @@ class RandomNetsModel(pytorch_lightning.LightningModule):
         self.n_hidden_layers = n_hidden_layers
         self.max_epochs = max_epochs
         self.balanced_mask = balanced_mask
+        self.random_state = random_state
+
+        # Seed before creating the input mask and the layers, so a given
+        # random_state reproduces both. None leaves the global random state as is.
+        if random_state is not None:
+            torch.manual_seed(random_state)
+            np.random.seed(random_state)
 
         self.create_input_mask()
         self.create_layers()
@@ -257,9 +267,12 @@ class RandomNetsModel(pytorch_lightning.LightningModule):
         y_hats = []
         y_hat_stds = []
         for batch in dataloader:
-            y_hat_batch, y_hat_std_batch = self.predict(batch[0], std=std)
+            if std:
+                y_hat_batch, y_hat_std_batch = self.predict(batch[0], std=True)
+                y_hat_stds.append(y_hat_std_batch)
+            else:
+                y_hat_batch = self.predict(batch[0], std=False)
             y_hats.append(y_hat_batch)
-            y_hat_stds.append(y_hat_std_batch)
         if std:
             return torch.cat(y_hats), torch.cat(y_hat_stds)
         else:
